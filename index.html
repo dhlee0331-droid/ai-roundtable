@@ -3204,6 +3204,13 @@
 
       const resultsArea = document.getElementById('resultsArea');
       const currentAttachments = isFollowUp ? [] : [...state.attachments];
+      if (!isFollowUp) {
+        document.getElementById('questionInput').value = '';
+        state.attachments = [];
+        renderAttachments();
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput) fileInput.value = '';
+      }
       const moodObj = MOODS[state.mood];
 
       let priorContext = '';
@@ -3434,7 +3441,14 @@
         : (document.getElementById('questionInput').value.trim() ||
           '직장인이 퇴근 후 하루 1시간 투자해서 시작하기 가장 현실적인 AI 부업은 뭘까?');
 
-      if (!isFollowUp) document.getElementById('questionInput').value = demoQ;
+      const currentAttachments = isFollowUp ? [] : [...state.attachments];
+      if (!isFollowUp) {
+        document.getElementById('questionInput').value = '';
+        state.attachments = [];
+        renderAttachments();
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput) fileInput.value = '';
+      }
 
       const controller = new AbortController();
       state.abortController = controller;
@@ -3464,7 +3478,7 @@
         rounds: 3,
         presetLabel: '🧸 데모 체험 모드',
         moodLabel: moodObj.label,
-        attachmentNames: isFollowUp ? [] : state.attachments.map(a => a.name),
+        attachmentNames: currentAttachments.map(a => a.name),
         isDemo: true,
         activeIds: demoIds,
         round1: isFollowUp ? {
