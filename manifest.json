@@ -1,0 +1,25 @@
+{
+  "name": "4대장 원탁회의",
+  "short_name": "4대장 원탁회의",
+  "description": "제미나이 · 클로드 · ChatGPT · 퍼플렉시티가 둘러앉아 토론하고 투표하는 나만의 AI 원탁회의실",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#151720",
+  "theme_color": "#151720",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
