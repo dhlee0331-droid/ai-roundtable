@@ -1240,7 +1240,25 @@
 
     .model-config-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
     .model-config-item { border: 1.5px solid #efe7f6; border-radius: 16px; padding: 10px 12px; background: #fdfbff; }
-    .model-config-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13.5px; font-weight: 700; }
+    .model-config-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13.5px; font-weight: 700; }
+    .model-select { margin-bottom: 6px; cursor: pointer; font-size: 13px; padding: 8px 11px; }
+    .model-price-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eee7f8;
+      color: #5b4399;
+    }
+    .active-models-line {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-sub);
+      cursor: pointer;
+      text-decoration: underline dotted rgba(154, 159, 182, 0.5);
+      text-underline-offset: 3px;
+    }
+    .active-models-line:hover { color: var(--text-main); }
 
     .guide-step {
       background: #faf7ff;
@@ -1624,6 +1642,8 @@
     }
     body[data-theme="dark"] .guide-step strong { color: #b8a3ff; }
     body[data-theme="dark"] .guide-step code { background: #2a2d42; color: #d1c0ff; padding: 1px 5px; border-radius: 5px; }
+    body[data-theme="dark"] .model-price-pill { background: #272342; color: #c8b6ff; }
+    body[data-theme="dark"] .model-select option { background: #1e212d; color: #ebe9f4; }
     body[data-theme="dark"] .toast { background: #333952; color: #f4f2fc; }
 
     /* ==========================================
@@ -1694,6 +1714,7 @@
       border-color: #199fb3;
     }
     body[data-theme="warm"] .sample-chip { background: #ede7dc; border-color: #cfc6b8; color: #595049; }
+    body[data-theme="warm"] .model-select option { background: #f2ede4; color: #352f2b; }
 
     @media (max-width: 820px) {
       .roundtable-stage {
@@ -1853,7 +1874,7 @@
         <div class="brand-logo" aria-hidden="true">🪑</div>
         <div>
           <h1>4대장 원탁회의</h1>
-          <p>제미나이 · 클로드 · ChatGPT · 퍼플렉시티가 둘러앉아 검증하고 투표하는 나만의 회의실 · v2.2</p>
+          <p>제미나이 · 클로드 · ChatGPT · 퍼플렉시티가 둘러앉아 검증하고 투표하는 나만의 회의실 · v2.3</p>
         </div>
       </div>
 
@@ -1984,7 +2005,10 @@
           <button class="demo-btn" id="btnDemo">🧸 키 없이 데모 구경하기</button>
           <button class="stop-btn" id="btnStop">🛑 회의 중단</button>
         </div>
-        <div class="meta-note" id="presetSummary">현재 세팅: 가성비 4대장</div>
+        <div class="meta-note" style="text-align:right;">
+          <div id="presetSummary">현재 세팅: 가성비 4대장</div>
+          <div id="activeModelsLine" class="active-models-line" title="클릭하면 모델 설정 창이 열려요" onclick="openSettingsModal()"></div>
+        </div>
       </div>
     </section>
 
@@ -2034,8 +2058,8 @@
 
       <div class="field-block">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <label style="margin:0;">참석자별 모델 ID (직접 수정 가능)</label>
-          <button class="pill-btn" id="btnSyncModels" type="button" style="padding:5px 11px; font-size:12px;">🔄 최신 모델 자동 매칭</button>
+          <label style="margin:0;">참석자별 모델 선택 (드롭다운 또는 직접 입력)</label>
+          <button class="pill-btn" id="btnSyncModels" type="button" style="padding:5px 11px; font-size:12px;">🔄 2026 최신 자동 매칭</button>
         </div>
         <div class="help-text" id="catalogStatus">OpenRouter 최신 모델 목록을 확인하면 항상 유효한 최신 버전으로 자동 연결할 수 있어요.</div>
         <div class="model-config-grid" id="modelConfigGrid"></div>
@@ -2307,23 +2331,31 @@
       budget: {
         label: '⚡ 가성비 4대장',
         models: {
-          gemini: 'google/gemini-2.5-flash',
-          claude: 'anthropic/claude-3.5-haiku',
-          gpt: 'openai/gpt-4o-mini',
+          gemini: 'google/gemini-4-hydrogen',
+          claude: 'anthropic/claude-haiku-5.5',
+          gpt: 'openai/gpt-6-luna',
           perplexity: 'perplexity/sonar'
         }
       },
       pro: {
         label: '👑 최강 4대장',
         models: {
-          gemini: 'google/gemini-2.5-pro',
-          claude: 'anthropic/claude-sonnet-4',
-          gpt: 'openai/gpt-4o',
+          gemini: 'google/gemini-4-carbon',
+          claude: 'anthropic/claude-sonnet-5.5',
+          gpt: 'openai/gpt-6.3-astra',
           perplexity: 'perplexity/sonar-pro'
         }
       }
     };
 
+    const AGENT_PROVIDER_PREFIX = {
+      gemini: 'google/',
+      claude: 'anthropic/',
+      gpt: 'openai/',
+      perplexity: 'perplexity/'
+    };
+
+    const MODEL_SCHEMA_VERSION = 3;
     const STORAGE_KEY = 'ai_roundtable_cute_v2';
     const HISTORY_KEY = 'ai_roundtable_history_v2';
 
@@ -2335,10 +2367,12 @@
       theme: 'dark',
       avatarMode: 'brand',
       roundDelaySec: 2,
+      modelSchemaVersion: 0,
       enabled: { gemini: true, claude: true, gpt: true, perplexity: true },
       models: { ...DEFAULT_PRESETS.budget.models },
       attachments: [], // { id, name, kind: 'image'|'text', dataUrl?, text?, sizeLabel }
       liveCatalog: [],
+      liveCatalogMeta: [], // [{ id, name, created, promptPrice, completionPrice }]
       running: false,
       abortController: null,
       activeThread: null // { id, createdAt, sessions: [...] }
@@ -2358,6 +2392,7 @@
         if (saved.theme === 'dark' || saved.theme === 'warm') state.theme = saved.theme;
         if (saved.avatarMode === 'brand' || saved.avatarMode === 'robot') state.avatarMode = saved.avatarMode;
         if (typeof saved.roundDelaySec === 'number') state.roundDelaySec = saved.roundDelaySec;
+        if (typeof saved.modelSchemaVersion === 'number') state.modelSchemaVersion = saved.modelSchemaVersion;
         if (saved.enabled) state.enabled = { ...state.enabled, ...saved.enabled };
         if (saved.models) state.models = { ...state.models, ...saved.models };
       } catch (e) {
@@ -2381,6 +2416,7 @@
         theme: state.theme,
         avatarMode: state.avatarMode,
         roundDelaySec: state.roundDelaySec,
+        modelSchemaVersion: state.modelSchemaVersion,
         enabled: state.enabled,
         models: state.models
       }));
@@ -2446,6 +2482,10 @@
       const activeNames = getActiveAgents().map(id => AGENTS[id].name).join('·');
       document.getElementById('presetSummary').textContent =
         `${DEFAULT_PRESETS[state.preset].label} | ${MOODS[state.mood].label} | 참석: ${activeNames}`;
+      const modelsLine = document.getElementById('activeModelsLine');
+      if (modelsLine) {
+        modelsLine.textContent = '🤖 ' + getActiveAgents().map(id => shortModelName(state.models[id])).join(' · ');
+      }
     }
 
     function getActiveAgents() {
@@ -2599,6 +2639,7 @@
           const val = document.getElementById(`model-input-${id}`).value.trim();
           if (val) state.models[id] = val;
         });
+        state.modelSchemaVersion = MODEL_SCHEMA_VERSION;
         saveState();
         syncUI();
         closeModal('modalSettings');
@@ -2735,12 +2776,13 @@
     }
 
     /* ===========================
-       5. OpenRouter 라이브 모델 카탈로그 자동 매칭
+       5. OpenRouter 라이브 모델 카탈로그 자동 매칭 (2026 최신 우선)
     =========================== */
     const NON_TEXT_KEYWORDS = [
       'banana', 'image', 'imagen', 'audio', 'tts', 'video', 'omni',
       'live', 'embed', 'realtime', 'whisper', 'dall-e', 'sora',
-      'flux', 'midjourney', 'ideogram', 'recraft', 'veo', 'lyria'
+      'flux', 'midjourney', 'ideogram', 'recraft', 'veo', 'lyria',
+      'moderation', 'guard', 'transcribe', 'speech'
     ];
 
     function isBadNonTextModelId(id) {
@@ -2759,20 +2801,49 @@
       return true;
     }
 
+    function formatModelPrice(meta) {
+      if (!meta) return '';
+      const p = Number(meta.promptPrice);
+      const c = Number(meta.completionPrice);
+      if (!Number.isFinite(p) || !Number.isFinite(c)) return '';
+      if (p === 0 && c === 0) return '무료 ($0)';
+      const fmt = (v) => v >= 1 ? `$${v.toFixed(v % 1 === 0 ? 0 : 2)}` : `$${v.toFixed(2)}`;
+      return `입력 ${fmt(p)} / 출력 ${fmt(c)} (1M)`;
+    }
+
+    function getCatalogMetaById(modelId) {
+      return state.liveCatalogMeta.find(m => m.id === modelId) || null;
+    }
+
     async function fetchOpenRouterModels(silent) {
       const statusEl = document.getElementById('catalogStatus');
       try {
-        if (!silent && statusEl) statusEl.textContent = '최신 텍스트 모델 목록을 불러오는 중...';
+        if (!silent && statusEl) statusEl.textContent = 'OpenRouter 최신 텍스트 모델 목록을 불러오는 중...';
         const res = await fetch('https://openrouter.ai/api/v1/models');
         if (!res.ok) throw new Error('목록 조회 실패');
         const json = await res.json();
         const list = Array.isArray(json.data) ? json.data : [];
-        const textModels = list.filter(isTextChatModelObj);
+        const textModels = list
+          .filter(isTextChatModelObj)
+          .map(m => ({
+            id: m.id,
+            name: m.name || m.id,
+            created: Number(m.created) || 0,
+            promptPrice: Number(m.pricing?.prompt || 0) * 1e6,
+            completionPrice: Number(m.pricing?.completion || 0) * 1e6
+          }))
+          .sort((a, b) => b.created - a.created);
+
+        state.liveCatalogMeta = textModels;
         state.liveCatalog = textModels.map(m => m.id);
         if (statusEl) {
-          statusEl.textContent = `✅ OpenRouter 텍스트 대화 모델 ${state.liveCatalog.length}개 확인됨 (이미지 전용 모델 자동 제외)`;
+          statusEl.textContent = `✅ OpenRouter 최신 대화 모델 ${state.liveCatalog.length}개 로드됨 (최신 출시순 · 이미지 전용 자동 제외)`;
         }
         validateModelsAgainstCatalog();
+        syncUI();
+        if (document.getElementById('modalSettings').classList.contains('open')) {
+          renderModelConfigInputs();
+        }
       } catch {
         if (!silent && statusEl) {
           statusEl.textContent = '⚠️ 오프라인이거나 목록 조회에 실패해 기본 모델 ID를 유지합니다.';
@@ -2785,11 +2856,16 @@
       for (const c of candidates) {
         if (state.liveCatalog.includes(c)) return c;
       }
-      const pool = state.liveCatalog.filter(id =>
-        id.startsWith(prefixFallback) &&
-        !id.endsWith(':free') &&
-        !isBadNonTextModelId(id)
-      );
+      // liveCatalogMeta is already sorted by newest (created DESC)
+      const pool = state.liveCatalogMeta
+        .map(m => m.id)
+        .filter(id =>
+          id.startsWith(prefixFallback) &&
+          !id.endsWith(':free') &&
+          !id.includes(':batch') &&
+          !id.includes('deep-research') &&
+          !isBadNonTextModelId(id)
+        );
       for (const sub of preferredSubstrings) {
         const hit = pool.find(id => id.toLowerCase().includes(sub));
         if (hit) return hit;
@@ -2809,19 +2885,39 @@
       } else if (presetName === 'budget') {
         state.models = {
           gemini: pickBestModel(
-            ['google/gemini-2.5-flash', 'google/gemini-3-flash', 'google/gemini-3.6-flash', 'google/gemini-flash', 'google/gemini-4-hydrogen', 'google/gemini-2.0-flash-001'],
+            [
+              'google/gemini-4-hydrogen',
+              'google/gemini-3-flash-preview',
+              'google/gemini-3.8-flash',
+              'google/gemini-3.7-flash',
+              'google/gemini-3.6-flash',
+              'google/gemini-3-flash',
+              'google/gemini-2.5-flash'
+            ],
             'google/gemini-',
-            ['flash', 'hydrogen', 'lite']
+            ['hydrogen', 'flash', 'lite']
           ),
           claude: pickBestModel(
-            ['anthropic/claude-haiku-4.5', 'anthropic/claude-3.5-haiku', 'anthropic/claude-3-haiku'],
+            [
+              'anthropic/claude-haiku-5.5',
+              'anthropic/claude-haiku-5',
+              'anthropic/claude-haiku-4.5',
+              'anthropic/claude-3.5-haiku'
+            ],
             'anthropic/claude-',
             ['haiku']
           ),
           gpt: pickBestModel(
-            ['openai/gpt-4o-mini', 'openai/gpt-4.1-mini', 'openai/gpt-5-mini'],
+            [
+              'openai/gpt-6-luna',
+              'openai/gpt-5-mini',
+              'openai/gpt-5.4-mini',
+              'openai/gpt-5-nano',
+              'openai/gpt-4.1-mini',
+              'openai/gpt-4o-mini'
+            ],
             'openai/gpt-',
-            ['mini', 'nano']
+            ['luna', 'mini', 'nano']
           ),
           perplexity: pickBestModel(
             ['perplexity/sonar', 'perplexity/sonar-pro'],
@@ -2832,31 +2928,64 @@
       } else {
         state.models = {
           gemini: pickBestModel(
-            ['google/gemini-2.5-pro', 'google/gemini-3.1-pro-preview', 'google/gemini-3-pro', 'google/gemini-4-carbon', 'google/gemini-2.5-flash'],
+            [
+              'google/gemini-4-carbon',
+              'google/gemini-4-argon',
+              'google/gemini-4-neon',
+              'google/gemini-3.1-pro-preview',
+              'google/gemini-3-pro',
+              'google/gemini-2.5-pro'
+            ],
             'google/gemini-',
-            ['pro', 'carbon', 'argon']
+            ['carbon', 'argon', 'neon', 'pro']
           ),
           claude: pickBestModel(
-            ['anthropic/claude-sonnet-4.5', 'anthropic/claude-sonnet-4', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-3.7-sonnet', 'anthropic/claude-3.5-sonnet'],
+            [
+              'anthropic/claude-sonnet-5.5',
+              'anthropic/claude-sonnet-5',
+              'anthropic/claude-opus-5.5',
+              'anthropic/claude-opus-5',
+              'anthropic/claude-sonnet-4.5',
+              'anthropic/claude-sonnet-4'
+            ],
             'anthropic/claude-',
-            ['sonnet', 'opus']
+            ['sonnet', 'opus', 'fable', 'mythos']
           ),
           gpt: pickBestModel(
-            ['openai/gpt-5.4', 'openai/gpt-5.5', 'openai/gpt-4.1', 'openai/gpt-4o'],
+            [
+              'openai/gpt-6.3-astra',
+              'openai/gpt-6.2-astra',
+              'openai/gpt-6-sol',
+              'openai/gpt-5.6-sol',
+              'openai/gpt-5.5',
+              'openai/gpt-5.4',
+              'openai/gpt-5',
+              'openai/gpt-4.1',
+              'openai/gpt-4o'
+            ],
             'openai/gpt-',
-            ['5.', '4.1', '4o']
+            ['astra', 'sol', '6.', '5.']
           ),
           perplexity: pickBestModel(
-            ['perplexity/sonar-pro', 'perplexity/sonar'],
+            ['perplexity/sonar-pro', 'perplexity/sonar-reasoning-pro', 'perplexity/sonar'],
             'perplexity/sonar',
-            ['sonar-pro', 'sonar']
+            ['sonar-pro', 'reasoning-pro', 'sonar']
           )
         };
       }
-      if (announce) showToast('최신 텍스트 전용 모델로 자동 매칭했어요! 🔄');
+      if (announce) showToast('2026 최신 텍스트 전용 모델로 자동 매칭했어요! 🚀');
     }
 
     function validateModelsAgainstCatalog() {
+      // One-time upgrade from legacy model defaults to 2026 latest lineup once live catalog loads
+      if (state.modelSchemaVersion < MODEL_SCHEMA_VERSION && state.liveCatalog.length > 0) {
+        applySmartCatalogMatch(state.preset, false);
+        state.modelSchemaVersion = MODEL_SCHEMA_VERSION;
+        saveState();
+        showToast('🚀 2026 최신 4대장 모델로 자동 업그레이드했어요!');
+        return;
+      }
+
       let changed = false;
       AGENT_ORDER.forEach(id => {
         const cur = state.models[id];
@@ -2992,21 +3121,74 @@
       document.getElementById('roundDelayInput').value = state.roundDelaySec;
       renderModelConfigInputs();
       openModal('modalSettings');
+      if (!state.liveCatalogMeta.length) fetchOpenRouterModels(false);
     }
 
     function renderModelConfigInputs() {
       const grid = document.getElementById('modelConfigGrid');
       grid.innerHTML = AGENT_ORDER.map(id => {
         const a = AGENTS[id];
+        const curId = state.models[id] || '';
+        const prefix = AGENT_PROVIDER_PREFIX[id];
+        const providerModels = state.liveCatalogMeta.filter(m =>
+          m.id.startsWith(prefix) && !m.id.includes(':batch')
+        );
+        const curMeta = getCatalogMetaById(curId);
+        const priceLabel = curId === 'openrouter/free'
+          ? '무료 ($0)'
+          : (formatModelPrice(curMeta) || '직접 지정 모델');
+
+        const inList = providerModels.some(m => m.id === curId) || curId === 'openrouter/free';
+        const optionTags = [];
+        if (!inList && curId) {
+          optionTags.push(`<option value="${escapeAttr(curId)}" selected>현재 설정: ${escapeHtml(curId)}</option>`);
+        }
+        providerModels.slice(0, 45).forEach(m => {
+          const pTxt = formatModelPrice(m);
+          const label = `${shortModelName(m.id)}${pTxt ? ` · ${pTxt}` : ''}`;
+          const sel = m.id === curId ? ' selected' : '';
+          optionTags.push(`<option value="${escapeAttr(m.id)}"${sel}>${escapeHtml(label)}</option>`);
+        });
+        optionTags.push(`<option value="openrouter/free"${curId === 'openrouter/free' ? ' selected' : ''}>🎁 openrouter/free (무료 랜덤)</option>`);
+
         return `
           <div class="model-config-item">
             <div class="model-config-top">
               <span>${a.emoji} ${a.name} (${a.role})</span>
+              <span class="model-price-pill" id="model-price-${id}">${escapeHtml(priceLabel)}</span>
             </div>
-            <input type="text" class="text-input" id="model-input-${id}" value="${escapeAttr(state.models[id] || '')}" placeholder="provider/model-id" />
+            <select class="text-input model-select" id="model-select-${id}" aria-label="${escapeAttr(a.name)} 모델 선택">
+              ${optionTags.join('')}
+            </select>
+            <input type="text" class="text-input" id="model-input-${id}" value="${escapeAttr(curId)}" placeholder="직접 입력 가능 (예: provider/model-id)" style="font-size:12.5px; padding:7px 11px;" />
           </div>
         `;
       }).join('');
+
+      AGENT_ORDER.forEach(id => {
+        const selEl = document.getElementById(`model-select-${id}`);
+        const inpEl = document.getElementById(`model-input-${id}`);
+        const priceEl = document.getElementById(`model-price-${id}`);
+        const updatePrice = (val) => {
+          if (!priceEl) return;
+          if (val === 'openrouter/free') {
+            priceEl.textContent = '무료 ($0)';
+          } else {
+            priceEl.textContent = formatModelPrice(getCatalogMetaById(val)) || '직접 지정 모델';
+          }
+        };
+        if (selEl && inpEl) {
+          selEl.addEventListener('change', () => {
+            inpEl.value = selEl.value;
+            updatePrice(selEl.value);
+          });
+          inpEl.addEventListener('input', () => {
+            const v = inpEl.value.trim();
+            updatePrice(v);
+            if ([...selEl.options].some(o => o.value === v)) selEl.value = v;
+          });
+        }
+      });
     }
 
     function openHistoryModal() {
