@@ -1853,7 +1853,7 @@
         <div class="brand-logo" aria-hidden="true">🪑</div>
         <div>
           <h1>4대장 원탁회의</h1>
-          <p>제미나이 · 클로드 · ChatGPT · 퍼플렉시티가 둘러앉아 검증하고 투표하는 나만의 회의실</p>
+          <p>제미나이 · 클로드 · ChatGPT · 퍼플렉시티가 둘러앉아 검증하고 투표하는 나만의 회의실 · v2.2</p>
         </div>
       </div>
 
@@ -3176,6 +3176,20 @@
     /* ===========================
        10. 실제 AI 원탁회의 (신규 & 후속 지원)
     =========================== */
+    function clearPromptBox() {
+      const input = document.getElementById('questionInput');
+      if (input) {
+        input.blur();
+        input.value = '';
+        requestAnimationFrame(() => { input.value = ''; });
+        setTimeout(() => { input.value = ''; }, 60);
+      }
+      state.attachments = [];
+      renderAttachments();
+      const fileInput = document.getElementById('fileInput');
+      if (fileInput) fileInput.value = '';
+    }
+
     async function startRealDebate(isFollowUp, followUpQuestion = '') {
       const question = isFollowUp
         ? followUpQuestion.trim()
@@ -3204,13 +3218,7 @@
 
       const resultsArea = document.getElementById('resultsArea');
       const currentAttachments = isFollowUp ? [] : [...state.attachments];
-      if (!isFollowUp) {
-        document.getElementById('questionInput').value = '';
-        state.attachments = [];
-        renderAttachments();
-        const fileInput = document.getElementById('fileInput');
-        if (fileInput) fileInput.value = '';
-      }
+      if (!isFollowUp) clearPromptBox();
       const moodObj = MOODS[state.mood];
 
       let priorContext = '';
@@ -3442,13 +3450,7 @@
           '직장인이 퇴근 후 하루 1시간 투자해서 시작하기 가장 현실적인 AI 부업은 뭘까?');
 
       const currentAttachments = isFollowUp ? [] : [...state.attachments];
-      if (!isFollowUp) {
-        document.getElementById('questionInput').value = '';
-        state.attachments = [];
-        renderAttachments();
-        const fileInput = document.getElementById('fileInput');
-        if (fileInput) fileInput.value = '';
-      }
+      if (!isFollowUp) clearPromptBox();
 
       const controller = new AbortController();
       state.abortController = controller;
